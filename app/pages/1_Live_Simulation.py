@@ -279,7 +279,7 @@ def _render_frame(step: int) -> None:
         )
     )
     gauge_fig.update_layout(height=360, margin=dict(l=20, r=20, t=55, b=20))
-    gauge_ph.plotly_chart(gauge_fig, width="stretch", key="live_gauge")
+    gauge_ph.plotly_chart(gauge_fig, width="stretch", key=f"live_gauge_{step}")
 
     # 2. Stacked area chart with moving vertical "now" line
     stacked_fig = go.Figure(base_stacked_fig)
@@ -290,7 +290,7 @@ def _render_frame(step: int) -> None:
         annotation_text=f"now ({step})",
         annotation_position="top right",
     )
-    stacked_ph.plotly_chart(stacked_fig, width="stretch", key="live_stacked")
+    stacked_ph.plotly_chart(stacked_fig, width="stretch", key=f"live_stacked_{step}")
 
     # 3. Tenant horizontal bar panel (demand vs limit, state color, tier badge, P90 marker)
     d_row = result.demand.iloc[step].to_numpy(dtype=np.float64)
@@ -344,7 +344,7 @@ def _render_frame(step: int) -> None:
         margin=dict(l=10, r=10, t=45, b=35),
         legend=dict(orientation="h", yanchor="bottom", y=1.01, xanchor="left", x=0),
     )
-    tenants_ph.plotly_chart(bar_fig, width="stretch", key="live_tenants")
+    tenants_ph.plotly_chart(bar_fig, width="stretch", key=f"live_tenants_{step}")
 
     # 5. Event log (newest first)
     cutoff = bisect_right(event_steps, step)
