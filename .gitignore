@@ -33,8 +33,12 @@ htmlcov/
 .mypy_cache/
 .ruff_cache/
 
-# Data (Alibaba Cluster Trace and generated local datasets)
-data/
+# Data (Alibaba Cluster Trace and generated local datasets; keep processed parquets for app)
+/data/*
+!/data/processed/
+/data/processed/*
+!/data/processed/alibaba_mem.parquet
+!/data/processed/alibaba_sample.parquet
 *.tar.gz
 *.tgz
 
