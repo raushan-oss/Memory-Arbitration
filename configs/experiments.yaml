@@ -1,0 +1,96 @@
+# Full experiment grid configuration for memory arbitration evaluation
+num_steps: 10080            # 1 week at 1-minute steps
+step_seconds: 60
+num_tenants: 20
+num_seeds: 20
+base_seed: 42
+reclaim_delay_steps: 2
+hard_kill_factor: 1.2
+kill_after_steps: 3
+restart_fraction: 0.25
+
+# Quick test mode settings (--quick)
+quick_num_steps: 1440       # 1 day
+quick_num_seeds: 3
+
+policies:
+  - static
+  - reactive
+  - percentile
+  - arbiter+lastvalue
+  - arbiter+ewma
+  - arbiter+seasonal
+  - arbiter+lgbm
+
+workloads:
+  - steady
+  - flash_crowd
+  - leaking_tenant
+  - correlated_spikes
+  - drift
+  - alibaba
+
+# Node memory = fraction * sum(tenant peak demands)
+oversubscription_levels:
+  - 1.0
+  - 0.8
+  - 0.6
+
+model_path: models/lgbm_p90.joblib
+alibaba_parquet: data/processed/alibaba_mem.parquet
+output_dir: results
+
+tiers:
+  gold:
+    guaranteed_min_fraction: 0.90
+    weight: 4.0
+  silver:
+    guaranteed_min_fraction: 0.60
+    weight: 2.0
+  bronze:
+    guaranteed_min_fraction: 0.30
+    weight: 1.0
+
+policy_params:
+  reactive:
+    upper_threshold: 0.90
+    lower_threshold: 0.50
+    step_up: 0.20
+    step_down: 0.10
+    lower_steps: 5
+  percentile:
+    window: 60
+    percentile: 95.0
+    margin: 0.15
+  arbiter:
+    margin: 0.10
+    safety_reserve_fraction: 0.03
+    hysteresis_pct: 0.05
+    max_decrease_fraction: 0.25
+
+forecast:
+  horizon: 5
+  quantile: 0.90
+  ewma_alpha: 0.30
+  seasonal_period_steps: 1440
+  normalize: true
+  norm_window: 60
+
+alibaba:
+  mem_scale_mb: 1.0
+  split_seed: 42
+  tier_ratios:
+    gold: 0.20
+    silver: 0.30
+    bronze: 0.50
+
+# Packing capacity benchmark: max tenants per node at fixed SLA violation threshold
+packing:
+  scenario: flash_crowd
+  node_memory_mb: 12288.0
+  violation_threshold_minutes_per_tenant: 15.0
+  min_tenants: 6
+  max_tenants: 36
+  step_tenants: 2
+  num_steps: 1440
+  num_seeds: 3

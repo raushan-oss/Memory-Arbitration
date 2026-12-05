@@ -1,0 +1,8 @@
+policy,scenario,node_memory_mb,threshold_min_per_tenant,max_tenants_per_node,violation_min_per_tenant_at_max,exceeded_at_tenants
+static,flash_crowd,12288.0,15.0,12,3.277777777777778,14
+reactive,flash_crowd,12288.0,15.0,20,4.133333333333333,22
+percentile,flash_crowd,12288.0,15.0,22,7.424242424242425,24
+arbiter+lastvalue,flash_crowd,12288.0,15.0,20,0.8666666666666667,22
+arbiter+ewma,flash_crowd,12288.0,15.0,20,2.6333333333333333,22
+arbiter+seasonal,flash_crowd,12288.0,15.0,20,0.8666666666666667,22
+arbiter+lgbm,flash_crowd,12288.0,15.0,16,4.625,18

@@ -1,0 +1,7 @@
+c_good1,m_1,0,app_a,started,100,200,10.0
+c_good2,m_1,0,app_a,started,100,200,20.0
+c_good3,m_2,0,app_b,started,100,200,5.0
+c_short,m_2,0,app_b,started,100,200,10.0
+c_longgap,m_3,0,app_c,started,100,200,10.0
+c_badmeta,m_3,0,app_c,started,100,200,-1.0
+c_good1,m_1,60,app_a,started,100,200,10.0

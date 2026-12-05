@@ -1,0 +1,385 @@
+# Default simulation configuration: 20 tenants over 1 week at 1-minute resolution
+num_steps: 10080       # 7 days * 24 hours * 60 minutes
+step_seconds: 60       # 1-minute time steps
+node_memory_mb: 12288  # 12 GiB host memory
+seed: 42
+reclaim_delay_steps: 2
+hard_kill_factor: 1.2
+kill_after_steps: 3
+restart_fraction: 0.25
+
+tiers:
+  gold:
+    guaranteed_min_fraction: 0.90
+    weight: 4.0
+  silver:
+    guaranteed_min_fraction: 0.60
+    weight: 2.0
+  bronze:
+    guaranteed_min_fraction: 0.30
+    weight: 1.0
+
+policy:
+  name: static
+  params:
+    headroom_fraction: 0.15
+
+tenants:
+  - id: gold-01
+    tier: gold
+    base_mb: 900
+    pattern:
+      daily_enabled: true
+      daily_amp_mb: 180
+      weekly_enabled: true
+      weekly_amp_mb: 90
+      cron_enabled: false
+      flash_enabled: true
+      flash_prob_per_step: 0.0004
+      flash_amp_mb: 500
+      flash_min_steps: 10
+      flash_max_steps: 45
+      leak_enabled: false
+      drift_enabled: false
+      noise_enabled: true
+      noise_std_mb: 18
+
+  - id: gold-02
+    tier: gold
+    base_mb: 850
+    pattern:
+      daily_enabled: true
+      daily_amp_mb: 160
+      weekly_enabled: true
+      weekly_amp_mb: 80
+      cron_enabled: true
+      cron_interval_steps: 1440
+      cron_duration_steps: 10
+      cron_amp_mb: 350
+      cron_offset_steps: 120
+      flash_enabled: false
+      leak_enabled: false
+      drift_enabled: true
+      drift_rate_mb_per_step: 0.015
+      noise_enabled: true
+      noise_std_mb: 15
+
+  - id: gold-03
+    tier: gold
+    base_mb: 780
+    pattern:
+      daily_enabled: true
+      daily_amp_mb: 140
+      weekly_enabled: true
+      weekly_amp_mb: 70
+      cron_enabled: true
+      cron_interval_steps: 60
+      cron_duration_steps: 3
+      cron_amp_mb: 220
+      flash_enabled: false
+      leak_enabled: false
+      drift_enabled: false
+      noise_enabled: true
+      noise_std_mb: 14
+
+  - id: gold-04
+    tier: gold
+    base_mb: 820
+    pattern:
+      daily_enabled: true
+      daily_amp_mb: 150
+      weekly_enabled: true
+      weekly_amp_mb: 75
+      cron_enabled: false
+      flash_enabled: true
+      flash_prob_per_step: 0.0003
+      flash_amp_mb: 420
+      flash_min_steps: 8
+      flash_max_steps: 35
+      leak_enabled: false
+      drift_enabled: false
+      noise_enabled: true
+      noise_std_mb: 16
+
+  - id: silver-01
+    tier: silver
+    base_mb: 560
+    pattern:
+      daily_enabled: true
+      daily_amp_mb: 110
+      weekly_enabled: true
+      weekly_amp_mb: 55
+      cron_enabled: true
+      cron_interval_steps: 60
+      cron_duration_steps: 3
+      cron_amp_mb: 180
+      flash_enabled: false
+      leak_enabled: false
+      drift_enabled: false
+      noise_enabled: true
+      noise_std_mb: 12
+
+  - id: silver-02
+    tier: silver
+    base_mb: 520
+    pattern:
+      daily_enabled: true
+      daily_amp_mb: 100
+      weekly_enabled: true
+      weekly_amp_mb: 50
+      cron_enabled: false
+      flash_enabled: false
+      leak_enabled: true
+      leak_rate_mb_per_step: 0.28
+      leak_restart_steps: 1440
+      drift_enabled: false
+      noise_enabled: true
+      noise_std_mb: 10
+
+  - id: silver-03
+    tier: silver
+    base_mb: 480
+    pattern:
+      daily_enabled: true
+      daily_amp_mb: 95
+      weekly_enabled: true
+      weekly_amp_mb: 45
+      cron_enabled: false
+      flash_enabled: true
+      flash_prob_per_step: 0.0005
+      flash_amp_mb: 360
+      flash_min_steps: 6
+      flash_max_steps: 40
+      leak_enabled: false
+      drift_enabled: false
+      noise_enabled: true
+      noise_std_mb: 12
+
+  - id: silver-04
+    tier: silver
+    base_mb: 510
+    pattern:
+      daily_enabled: true
+      daily_amp_mb: 90
+      weekly_enabled: true
+      weekly_amp_mb: 40
+      cron_enabled: true
+      cron_interval_steps: 360
+      cron_duration_steps: 5
+      cron_amp_mb: 210
+      flash_enabled: false
+      leak_enabled: false
+      drift_enabled: true
+      drift_rate_mb_per_step: 0.012
+      noise_enabled: true
+      noise_std_mb: 11
+
+  - id: silver-05
+    tier: silver
+    base_mb: 460
+    pattern:
+      daily_enabled: true
+      daily_amp_mb: 85
+      weekly_enabled: true
+      weekly_amp_mb: 40
+      cron_enabled: false
+      flash_enabled: false
+      leak_enabled: false
+      drift_enabled: false
+      noise_enabled: true
+      noise_std_mb: 10
+
+  - id: silver-06
+    tier: silver
+    base_mb: 540
+    pattern:
+      daily_enabled: true
+      daily_amp_mb: 115
+      weekly_enabled: true
+      weekly_amp_mb: 50
+      cron_enabled: true
+      cron_interval_steps: 1440
+      cron_duration_steps: 12
+      cron_amp_mb: 280
+      cron_offset_steps: 120
+      flash_enabled: false
+      leak_enabled: false
+      drift_enabled: false
+      noise_enabled: true
+      noise_std_mb: 12
+
+  - id: silver-07
+    tier: silver
+    base_mb: 490
+    pattern:
+      daily_enabled: true
+      daily_amp_mb: 90
+      weekly_enabled: true
+      weekly_amp_mb: 45
+      cron_enabled: false
+      flash_enabled: true
+      flash_prob_per_step: 0.0004
+      flash_amp_mb: 320
+      flash_min_steps: 5
+      flash_max_steps: 30
+      leak_enabled: false
+      drift_enabled: false
+      noise_enabled: true
+      noise_std_mb: 10
+
+  - id: silver-08
+    tier: silver
+    base_mb: 440
+    pattern:
+      daily_enabled: true
+      daily_amp_mb: 80
+      weekly_enabled: true
+      weekly_amp_mb: 35
+      cron_enabled: false
+      flash_enabled: false
+      leak_enabled: false
+      drift_enabled: true
+      drift_rate_mb_per_step: -0.008
+      noise_enabled: true
+      noise_std_mb: 9
+
+  - id: bronze-01
+    tier: bronze
+    base_mb: 280
+    pattern:
+      daily_enabled: true
+      daily_amp_mb: 60
+      weekly_enabled: true
+      weekly_amp_mb: 25
+      cron_enabled: true
+      cron_interval_steps: 60
+      cron_duration_steps: 4
+      cron_amp_mb: 160
+      flash_enabled: false
+      leak_enabled: false
+      drift_enabled: false
+      noise_enabled: true
+      noise_std_mb: 8
+
+  - id: bronze-02
+    tier: bronze
+    base_mb: 250
+    pattern:
+      daily_enabled: true
+      daily_amp_mb: 55
+      weekly_enabled: true
+      weekly_amp_mb: 25
+      cron_enabled: false
+      flash_enabled: true
+      flash_prob_per_step: 0.0006
+      flash_amp_mb: 280
+      flash_min_steps: 5
+      flash_max_steps: 35
+      leak_enabled: false
+      drift_enabled: false
+      noise_enabled: true
+      noise_std_mb: 8
+
+  - id: bronze-03
+    tier: bronze
+    base_mb: 310
+    pattern:
+      daily_enabled: true
+      daily_amp_mb: 65
+      weekly_enabled: true
+      weekly_amp_mb: 30
+      cron_enabled: false
+      flash_enabled: false
+      leak_enabled: true
+      leak_rate_mb_per_step: 0.22
+      leak_restart_steps: 1080
+      drift_enabled: false
+      noise_enabled: true
+      noise_std_mb: 7
+
+  - id: bronze-04
+    tier: bronze
+    base_mb: 230
+    pattern:
+      daily_enabled: true
+      daily_amp_mb: 50
+      weekly_enabled: true
+      weekly_amp_mb: 20
+      cron_enabled: true
+      cron_interval_steps: 1440
+      cron_duration_steps: 15
+      cron_amp_mb: 220
+      cron_offset_steps: 120
+      flash_enabled: false
+      leak_enabled: false
+      drift_enabled: false
+      noise_enabled: true
+      noise_std_mb: 7
+
+  - id: bronze-05
+    tier: bronze
+    base_mb: 260
+    pattern:
+      daily_enabled: true
+      daily_amp_mb: 55
+      weekly_enabled: true
+      weekly_amp_mb: 25
+      cron_enabled: false
+      flash_enabled: false
+      leak_enabled: false
+      drift_enabled: true
+      drift_rate_mb_per_step: 0.01
+      noise_enabled: true
+      noise_std_mb: 8
+
+  - id: bronze-06
+    tier: bronze
+    base_mb: 240
+    pattern:
+      daily_enabled: true
+      daily_amp_mb: 45
+      weekly_enabled: true
+      weekly_amp_mb: 20
+      cron_enabled: false
+      flash_enabled: false
+      leak_enabled: false
+      drift_enabled: false
+      noise_enabled: true
+      noise_std_mb: 6
+
+  - id: bronze-07
+    tier: bronze
+    base_mb: 290
+    pattern:
+      daily_enabled: true
+      daily_amp_mb: 60
+      weekly_enabled: true
+      weekly_amp_mb: 30
+      cron_enabled: true
+      cron_interval_steps: 180
+      cron_duration_steps: 4
+      cron_amp_mb: 170
+      flash_enabled: false
+      leak_enabled: false
+      drift_enabled: false
+      noise_enabled: true
+      noise_std_mb: 8
+
+  - id: bronze-08
+    tier: bronze
+    base_mb: 220
+    pattern:
+      daily_enabled: true
+      daily_amp_mb: 45
+      weekly_enabled: true
+      weekly_amp_mb: 20
+      cron_enabled: false
+      flash_enabled: true
+      flash_prob_per_step: 0.0005
+      flash_amp_mb: 260
+      flash_min_steps: 5
+      flash_max_steps: 25
+      leak_enabled: false
+      drift_enabled: false
+      noise_enabled: true
+      noise_std_mb: 7
