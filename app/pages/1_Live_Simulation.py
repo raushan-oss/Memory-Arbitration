@@ -37,28 +37,52 @@ st.caption(
     "Runs the simulation first via `src/memsim`, then replays the recorded `SimResult` step-by-step."
 )
 
-# Page-level policy & playback controls
+# Page-level policy & playback controls (synced bidirectionally with sidebar)
 policy_keys = list(POLICY_REGISTRY.keys())
 fc_keys, _ = available_forecasters()
+
+
+def _on_live_policy_change() -> None:
+    val = st.session_state.get("live_policy_select")
+    if val is not None:
+        st.session_state["sb_policy"] = val
+        if "_persisted_sidebar" in st.session_state:
+            st.session_state["_persisted_sidebar"]["policy_name"] = val
+
+
+def _on_live_fc_change() -> None:
+    val = st.session_state.get("live_fc_select")
+    if val is not None:
+        st.session_state["sb_forecaster"] = val
+        if "_persisted_sidebar" in st.session_state:
+            st.session_state["_persisted_sidebar"]["forecaster_name"] = val
+
+
+if "live_policy_select" not in st.session_state:
+    st.session_state["live_policy_select"] = (
+        params.policy_name if params.policy_name in policy_keys else policy_keys[0]
+    )
 
 ctrl1, ctrl2, ctrl3, ctrl4, ctrl5 = st.columns([1.6, 1.4, 0.9, 1.0, 1.5])
 with ctrl1:
     selected_policy = st.selectbox(
         "Policy",
         options=policy_keys,
-        index=policy_keys.index(params.policy_name) if params.policy_name in policy_keys else 0,
         key="live_policy_select",
+        on_change=_on_live_policy_change,
         help="Select the memory arbitration policy to simulate and replay.",
     )
 with ctrl2:
     selected_forecaster: str | None = None
     if selected_policy == "forecast_arbiter":
         default_fc = params.forecaster_name if params.forecaster_name in fc_keys else fc_keys[0]
+        if "live_fc_select" not in st.session_state or st.session_state["live_fc_select"] not in fc_keys:
+            st.session_state["live_fc_select"] = default_fc
         selected_forecaster = st.selectbox(
             "Forecaster",
             options=fc_keys,
-            index=fc_keys.index(default_fc),
             key="live_fc_select",
+            on_change=_on_live_fc_change,
             help="Select the forecaster used by ForecastArbiterPolicy.",
         )
     else:

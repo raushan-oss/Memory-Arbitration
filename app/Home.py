@@ -97,3 +97,11 @@ fig = px.line(
     title=f"Workload: {params.source} ({params.scenario}) | Node RAM: {cfg.node_memory_mb:,.0f} MB ({params.node_memory_pct}% of peak sum)",
 )
 st.plotly_chart(fig, width="stretch")
+
+btn_col1, btn_col2, _ = st.columns([1.4, 1.4, 2.2])
+with btn_col1:
+    if st.button("▶ Start Live Simulation", type="primary", width="stretch"):
+        st.switch_page("pages/1_Live_Simulation.py")
+with btn_col2:
+    if st.button("🏁 Compare All Policies (Policy Race)", width="stretch"):
+        st.switch_page("pages/2_Policy_Race.py")

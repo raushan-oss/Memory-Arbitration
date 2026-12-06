@@ -290,9 +290,68 @@ def available_forecasters() -> tuple[list[str], bool]:
     return keys, lgbm_ready
 
 
+_SIDEBAR_DEFAULTS: dict[str, Any] = {
+    "source": "synthetic",
+    "scenario": "flash_crowd",
+    "num_tenants": 20,
+    "node_memory_pct": 80,
+    "gold_pct": 20,
+    "silver_pct": 30,
+    "seed": 42,
+    "duration_hours": 24,
+    "policy_name": "forecast_arbiter",
+    "forecaster_name": "ewma",
+}
+
+
+def _sidebar_store() -> dict[str, Any]:
+    """Return persistent non-widget sidebar state preserved across multipage navigation."""
+    if "_persisted_sidebar" not in st.session_state:
+        st.session_state["_persisted_sidebar"] = dict(_SIDEBAR_DEFAULTS)
+    return st.session_state["_persisted_sidebar"]
+
+
+def _sync_widget_from_store(widget_key: str, store_key: str, valid_options: list[Any] | None = None) -> None:
+    store = _sidebar_store()
+    if widget_key not in st.session_state:
+        val = store.get(store_key, _SIDEBAR_DEFAULTS[store_key])
+        if valid_options is not None and val not in valid_options:
+            val = valid_options[0]
+        st.session_state[widget_key] = val
+    elif valid_options is not None and st.session_state[widget_key] not in valid_options:
+        st.session_state[widget_key] = valid_options[0]
+
+
+def _on_sb_scenario_change() -> None:
+    val = st.session_state.get("sb_scenario")
+    if val is not None:
+        _sidebar_store()["scenario"] = val
+        if "wk_synth_scen" in st.session_state:
+            st.session_state["wk_synth_scen"] = val
+
+
+def _on_sb_policy_change() -> None:
+    val = st.session_state.get("sb_policy")
+    if val is not None:
+        _sidebar_store()["policy_name"] = val
+        if "live_policy_select" in st.session_state:
+            st.session_state["live_policy_select"] = val
+
+
+def _on_sb_forecaster_change() -> None:
+    val = st.session_state.get("sb_forecaster")
+    if val is not None:
+        _sidebar_store()["forecaster_name"] = val
+        if "live_fc_select" in st.session_state:
+            st.session_state["live_fc_select"] = val
+        if "fc_model" in st.session_state:
+            st.session_state["fc_model"] = val
+
+
 def render_sidebar() -> SidebarParams:
     """Render shared simulation controls in the Streamlit sidebar."""
     st.sidebar.header("Simulation Controls")
+    store = _sidebar_store()
 
     alibaba_ready = ALIBABA_PARQUET_PATH.exists()
     available_sources = [
@@ -304,98 +363,124 @@ def render_sidebar() -> SidebarParams:
             "See `scripts/download_alibaba.md`."
         )
 
+    _sync_widget_from_store("sb_source", "source", available_sources)
     source = st.sidebar.selectbox(
         "Workload source",
         options=available_sources,
         key="sb_source",
         help="Choose between synthetic scenarios and held-out Alibaba Cluster Trace replay.",
     )
+    store["source"] = source
 
     if source == "synthetic":
+        scen_options = list(SCENARIO_NAMES)
+        _sync_widget_from_store("sb_scenario", "scenario", scen_options)
         scenario_name = st.sidebar.selectbox(
             "Scenario",
-            options=list(SCENARIO_NAMES),
-            index=list(SCENARIO_NAMES).index("flash_crowd"),
+            options=scen_options,
             key="sb_scenario",
+            on_change=_on_sb_scenario_change,
             help="Select the synthetic memory demand pattern to generate.",
         )
+        store["scenario"] = scenario_name
     else:
         scenario_name = "alibaba"
 
+    _sync_widget_from_store("sb_num_tenants", "num_tenants")
     num_tenants = st.sidebar.slider(
         "Number of tenants",
         min_value=5,
         max_value=30,
-        value=20,
         step=1,
         key="sb_num_tenants",
         help="Number of co-located tenants sharing the host node.",
     )
+    store["num_tenants"] = num_tenants
+
+    _sync_widget_from_store("sb_node_pct", "node_memory_pct")
     node_memory_pct = st.sidebar.slider(
         "Node memory (% of peak demand sum)",
         min_value=60,
         max_value=120,
-        value=80,
         step=5,
         key="sb_node_pct",
         help="Host RAM capacity as a percentage of the sum of all tenants' peak demands.",
     )
+    store["node_memory_pct"] = node_memory_pct
 
     st.sidebar.markdown("**Tier Mix (%)**")
+    _sync_widget_from_store("sb_gold", "gold_pct")
     gold_pct = st.sidebar.slider(
         "Gold %",
         min_value=0,
         max_value=80,
-        value=20,
         step=5,
         key="sb_gold",
         help="Percentage of tenants assigned to the highest-priority Gold SLA tier.",
     )
+    store["gold_pct"] = gold_pct
+
     max_silver = max(0, 100 - gold_pct)
-    silver_default = min(30, max_silver)
+    if "sb_silver" not in st.session_state:
+        st.session_state["sb_silver"] = min(int(store.get("silver_pct", 30)), max_silver)
+    else:
+        st.session_state["sb_silver"] = min(int(st.session_state["sb_silver"]), max_silver)
     silver_pct = st.sidebar.slider(
         "Silver %",
         min_value=0,
         max_value=max_silver,
-        value=silver_default,
         step=5,
         key="sb_silver",
         help="Percentage of tenants assigned to the medium-priority Silver SLA tier.",
     )
+    store["silver_pct"] = silver_pct
+
     bronze_pct = max(0, 100 - gold_pct - silver_pct)
     if gold_pct + silver_pct + bronze_pct == 0:
         bronze_pct = 100
     st.sidebar.caption(f"Bronze: {bronze_pct}%")
 
+    _sync_widget_from_store("sb_seed", "seed")
     seed = int(
         st.sidebar.number_input(
             "Random seed",
             min_value=0,
             max_value=99999,
-            value=42,
             step=1,
             key="sb_seed",
             help="Deterministic seed controlling workload noise and random tier assignment.",
         )
     )
+    store["seed"] = seed
+
+    max_hours = 24 if source == "alibaba" else 48
+    if "sb_hours" not in st.session_state:
+        st.session_state["sb_hours"] = min(int(store.get("duration_hours", 24)), max_hours)
+    else:
+        st.session_state["sb_hours"] = min(int(st.session_state["sb_hours"]), max_hours)
     duration_hours = st.sidebar.slider(
         "Simulated duration (hours)",
         min_value=6,
-        max_value=48,
-        value=24,
+        max_value=max_hours,
         step=6,
         key="sb_hours",
         help="Length of the interactive simulation run in simulated hours (1-minute steps).",
     )
+    store["duration_hours"] = duration_hours
+    if source == "alibaba":
+        st.sidebar.caption("Alibaba test split supports up to 24h (1,728 steps).")
 
     st.sidebar.divider()
+    policy_options = list(POLICY_REGISTRY.keys())
+    _sync_widget_from_store("sb_policy", "policy_name", policy_options)
     policy_name = st.sidebar.selectbox(
         "Policy",
-        options=list(POLICY_REGISTRY.keys()),
-        index=list(POLICY_REGISTRY.keys()).index("forecast_arbiter"),
+        options=policy_options,
         key="sb_policy",
+        on_change=_on_sb_policy_change,
         help="Default memory arbitration policy selected from POLICY_REGISTRY.",
     )
+    store["policy_name"] = policy_name
 
     fc_options, lgbm_ready = available_forecasters()
     if not lgbm_ready:
@@ -406,13 +491,15 @@ def render_sidebar() -> SidebarParams:
 
     forecaster_name: str | None = None
     if policy_name == "forecast_arbiter":
+        _sync_widget_from_store("sb_forecaster", "forecaster_name", fc_options)
         forecaster_name = st.sidebar.selectbox(
             "Forecaster",
             options=fc_options,
-            index=fc_options.index("ewma") if "ewma" in fc_options else 0,
             key="sb_forecaster",
+            on_change=_on_sb_forecaster_change,
             help="Peak memory forecaster driving the Forecast Arbiter policy.",
         )
+        store["forecaster_name"] = forecaster_name
 
     return SidebarParams(
         source=source,
