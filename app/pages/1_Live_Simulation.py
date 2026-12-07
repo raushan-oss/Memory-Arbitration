@@ -58,7 +58,8 @@ def _on_live_fc_change() -> None:
             st.session_state["_persisted_sidebar"]["forecaster_name"] = val
 
 
-if "live_policy_select" not in st.session_state:
+page_changed = bool(st.session_state.get("_sidebar_page_changed", False))
+if page_changed or "live_policy_select" not in st.session_state:
     st.session_state["live_policy_select"] = (
         params.policy_name if params.policy_name in policy_keys else policy_keys[0]
     )
@@ -76,7 +77,11 @@ with ctrl2:
     selected_forecaster: str | None = None
     if selected_policy == "forecast_arbiter":
         default_fc = params.forecaster_name if params.forecaster_name in fc_keys else fc_keys[0]
-        if "live_fc_select" not in st.session_state or st.session_state["live_fc_select"] not in fc_keys:
+        if (
+            page_changed
+            or "live_fc_select" not in st.session_state
+            or st.session_state["live_fc_select"] not in fc_keys
+        ):
             st.session_state["live_fc_select"] = default_fc
         selected_forecaster = st.selectbox(
             "Forecaster",

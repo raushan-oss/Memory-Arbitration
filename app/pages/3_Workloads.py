@@ -30,12 +30,14 @@ st.title("Workload Patterns Explorer")
 tab_synth, tab_ali = st.tabs(["Synthetic Scenarios", "Alibaba Cluster Trace (Test Split)"])
 
 with tab_synth:
+    scen_list = list(SCENARIO_NAMES)
+    if st.session_state.get("_sidebar_page_changed") or "wk_synth_scen" not in st.session_state:
+        st.session_state["wk_synth_scen"] = (
+            params.scenario if params.scenario in scen_list else scen_list[0]
+        )
     scen = st.selectbox(
         "Synthetic scenario",
-        options=list(SCENARIO_NAMES),
-        index=list(SCENARIO_NAMES).index(params.scenario)
-        if params.scenario in SCENARIO_NAMES
-        else 0,
+        options=scen_list,
         key="wk_synth_scen",
         help="Choose a synthetic workload pattern to inspect.",
     )

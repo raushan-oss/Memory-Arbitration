@@ -65,10 +65,15 @@ selected_tenant = c1.selectbox(
     help="Select the tenant or held-out Alibaba container to forecast.",
 )
 default_fc = params.forecaster_name if params.forecaster_name in fc_options else fc_options[0]
+if (
+    st.session_state.get("_sidebar_page_changed")
+    or "fc_model" not in st.session_state
+    or st.session_state["fc_model"] not in fc_options
+):
+    st.session_state["fc_model"] = default_fc
 selected_fc = c2.selectbox(
     "Forecaster",
     options=fc_options,
-    index=fc_options.index(default_fc),
     key="fc_model",
     help="Select a forecasting model from FORECASTER_REGISTRY.",
 )

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import inspect
 from pathlib import Path
 import sys
 from typing import Any
@@ -304,6 +305,25 @@ _SIDEBAR_DEFAULTS: dict[str, Any] = {
 }
 
 
+def _current_page_id() -> str:
+    """Return a stable identifier for the currently executing Streamlit page."""
+    try:
+        from streamlit.runtime.scriptrunner_utils.script_run_context import (
+            get_script_run_ctx,
+        )
+
+        ctx = get_script_run_ctx()
+        if ctx is not None and getattr(ctx, "active_script_hash", None):
+            return str(ctx.active_script_hash)
+    except Exception:
+        pass
+    for frame in inspect.stack():
+        fname = frame.filename
+        if fname != __file__ and ("Home.py" in fname or "pages" in fname):
+            return Path(fname).name
+    return "default"
+
+
 def _sidebar_store() -> dict[str, Any]:
     """Return persistent non-widget sidebar state preserved across multipage navigation."""
     if "_persisted_sidebar" not in st.session_state:
@@ -311,9 +331,15 @@ def _sidebar_store() -> dict[str, Any]:
     return st.session_state["_persisted_sidebar"]
 
 
-def _sync_widget_from_store(widget_key: str, store_key: str, valid_options: list[Any] | None = None) -> None:
+def _sync_widget_from_store(
+    widget_key: str,
+    store_key: str,
+    valid_options: list[Any] | None = None,
+    *,
+    force_restore: bool = False,
+) -> None:
     store = _sidebar_store()
-    if widget_key not in st.session_state:
+    if force_restore or widget_key not in st.session_state:
         val = store.get(store_key, _SIDEBAR_DEFAULTS[store_key])
         if valid_options is not None and val not in valid_options:
             val = valid_options[0]
@@ -352,6 +378,10 @@ def render_sidebar() -> SidebarParams:
     """Render shared simulation controls in the Streamlit sidebar."""
     st.sidebar.header("Simulation Controls")
     store = _sidebar_store()
+    page_id = _current_page_id()
+    page_changed = st.session_state.get("_active_sidebar_page") != page_id
+    st.session_state["_active_sidebar_page"] = page_id
+    st.session_state["_sidebar_page_changed"] = page_changed
 
     alibaba_ready = ALIBABA_PARQUET_PATH.exists()
     available_sources = [
@@ -363,7 +393,7 @@ def render_sidebar() -> SidebarParams:
             "See `scripts/download_alibaba.md`."
         )
 
-    _sync_widget_from_store("sb_source", "source", available_sources)
+    _sync_widget_from_store("sb_source", "source", available_sources, force_restore=page_changed)
     source = st.sidebar.selectbox(
         "Workload source",
         options=available_sources,
@@ -374,7 +404,7 @@ def render_sidebar() -> SidebarParams:
 
     if source == "synthetic":
         scen_options = list(SCENARIO_NAMES)
-        _sync_widget_from_store("sb_scenario", "scenario", scen_options)
+        _sync_widget_from_store("sb_scenario", "scenario", scen_options, force_restore=page_changed)
         scenario_name = st.sidebar.selectbox(
             "Scenario",
             options=scen_options,
@@ -386,7 +416,7 @@ def render_sidebar() -> SidebarParams:
     else:
         scenario_name = "alibaba"
 
-    _sync_widget_from_store("sb_num_tenants", "num_tenants")
+    _sync_widget_from_store("sb_num_tenants", "num_tenants", force_restore=page_changed)
     num_tenants = st.sidebar.slider(
         "Number of tenants",
         min_value=5,
@@ -397,7 +427,7 @@ def render_sidebar() -> SidebarParams:
     )
     store["num_tenants"] = num_tenants
 
-    _sync_widget_from_store("sb_node_pct", "node_memory_pct")
+    _sync_widget_from_store("sb_node_pct", "node_memory_pct", force_restore=page_changed)
     node_memory_pct = st.sidebar.slider(
         "Node memory (% of peak demand sum)",
         min_value=60,
@@ -409,7 +439,7 @@ def render_sidebar() -> SidebarParams:
     store["node_memory_pct"] = node_memory_pct
 
     st.sidebar.markdown("**Tier Mix (%)**")
-    _sync_widget_from_store("sb_gold", "gold_pct")
+    _sync_widget_from_store("sb_gold", "gold_pct", force_restore=page_changed)
     gold_pct = st.sidebar.slider(
         "Gold %",
         min_value=0,
@@ -421,7 +451,7 @@ def render_sidebar() -> SidebarParams:
     store["gold_pct"] = gold_pct
 
     max_silver = max(0, 100 - gold_pct)
-    if "sb_silver" not in st.session_state:
+    if page_changed or "sb_silver" not in st.session_state:
         st.session_state["sb_silver"] = min(int(store.get("silver_pct", 30)), max_silver)
     else:
         st.session_state["sb_silver"] = min(int(st.session_state["sb_silver"]), max_silver)
@@ -440,7 +470,7 @@ def render_sidebar() -> SidebarParams:
         bronze_pct = 100
     st.sidebar.caption(f"Bronze: {bronze_pct}%")
 
-    _sync_widget_from_store("sb_seed", "seed")
+    _sync_widget_from_store("sb_seed", "seed", force_restore=page_changed)
     seed = int(
         st.sidebar.number_input(
             "Random seed",
@@ -454,7 +484,7 @@ def render_sidebar() -> SidebarParams:
     store["seed"] = seed
 
     max_hours = 24 if source == "alibaba" else 48
-    if "sb_hours" not in st.session_state:
+    if page_changed or "sb_hours" not in st.session_state:
         st.session_state["sb_hours"] = min(int(store.get("duration_hours", 24)), max_hours)
     else:
         st.session_state["sb_hours"] = min(int(st.session_state["sb_hours"]), max_hours)
@@ -472,7 +502,7 @@ def render_sidebar() -> SidebarParams:
 
     st.sidebar.divider()
     policy_options = list(POLICY_REGISTRY.keys())
-    _sync_widget_from_store("sb_policy", "policy_name", policy_options)
+    _sync_widget_from_store("sb_policy", "policy_name", policy_options, force_restore=page_changed)
     policy_name = st.sidebar.selectbox(
         "Policy",
         options=policy_options,
@@ -491,7 +521,7 @@ def render_sidebar() -> SidebarParams:
 
     forecaster_name: str | None = None
     if policy_name == "forecast_arbiter":
-        _sync_widget_from_store("sb_forecaster", "forecaster_name", fc_options)
+        _sync_widget_from_store("sb_forecaster", "forecaster_name", fc_options, force_restore=page_changed)
         forecaster_name = st.sidebar.selectbox(
             "Forecaster",
             options=fc_options,
