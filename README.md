@@ -1,6 +1,23 @@
 # Forecast-Guided Memory Arbitration for Multi-Tenant Shared Hosting: A Simulation Study
 
-A discrete-time simulation study comparing memory arbitration policies on a multi-tenant shared hosting node with heterogeneous SLA tiers (`gold`, `silver`, `bronze`).
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)
+![Streamlit](https://img.shields.io/badge/app-Streamlit%20%2B%20Plotly-FF4B4B)
+![LightGBM](https://img.shields.io/badge/forecaster-LightGBM%20P90-success)
+![Tests](https://img.shields.io/badge/tests-pytest-informational)
+
+**Can short-horizon peak memory forecasting prevent costly SLA violations on oversubscribed multi-tenant servers?**
+
+Shared hosting providers pack multiple tenants onto a single node to maximize RAM utilization, but memory contention is unforgiving: static limits strand unused capacity, while reactive or tier-blind policies react too late during traffic bursts, correlated spikes, or memory leaks—triggering throttling and out-of-memory (OOM) kills on high-priority tenants.
+
+**`memsim`** is a discrete-time simulation study and interactive Streamlit workbench that benchmarks **forecast-guided, SLA-tier-aware memory arbitration** (`ForecastArbiterPolicy`) against `static`, `reactive`, and `percentile` baselines across `gold`, `silver`, and `bronze` tenant tiers. It evaluates both stylized synthetic failure modes and real production container traces from the **Alibaba Cluster Trace 2018** (`cluster-trace-v2018`).
+
+### At a Glance
+
+- **Proactive, Tier-Aware Arbitration:** Combines $P_{90}$ peak memory forecasts over horizon $H$ with tier guarantees, weighted max-min water-filling, and hysteresis smoothing to protect `gold` workloads without starving the node.
+- **Cross-Workload $P_{90}$ Forecasting:** Evaluates `last_value`, `ewma`, `seasonal_naive`, and a causally normalized `LGBMQuantileForecaster` (`lgbm_p90`) that transfers across synthetic MB workloads and normalized Alibaba container traces.
+- **Six Stress Scenarios & Three Contention Regimes:** Benchmarks `steady`, `flash_crowd`, `leaking_tenant`, `correlated_spikes`, `drift`, and `alibaba` at 100%, 80%, and 60% peak-sum RAM oversubscription.
+- **Observed Trade-Offs:** At 80% oversubscription (see [results/RESULTS.md](results/RESULTS.md)), forecast-guided arbitration reduces `gold` SLA-violation minutes from **2,377.7–5,760.0 min** (`static`) down to **0.3–35.3 min** across all six scenarios, while explicitly exposing the contention trade-off shifted onto `silver` and `bronze` tiers.
+- **Interactive Visual Workbench:** Includes a 5-page Streamlit + Plotly app (`app/Home.py`) for animated step-by-step replays, side-by-side policy races, workload inspection, and forecast error analysis.
 
 > **Simulation Only:** This project uses a plain time-stepped Python simulation loop—no real containers, cgroups, Docker, or SimPy are used.
 
