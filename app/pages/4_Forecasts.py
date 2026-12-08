@@ -15,7 +15,7 @@ import numpy as np
 import plotly.graph_objects as go
 import streamlit as st
 
-from theme import STATE_COLORS
+from theme import STATE_COLORS, render_page_header, style_plotly
 from ui_helpers import (
     RESULTS_DIR,
     available_forecasters,
@@ -28,7 +28,11 @@ from ui_helpers import (
 st.set_page_config(page_title="Forecasts", page_icon="🔮", layout="wide")
 params = render_sidebar()
 
-st.title("Peak Memory Forecast Inspector")
+render_page_header(
+    "Peak Memory Forecast Inspector",
+    "Compare H-step peak forecasts against actual future peaks with red under-prediction shading and error metrics.",
+    badge="P90 Forecasting",
+)
 
 cfg, demand_df = load_cached_workload(
     source=params.source,
@@ -159,8 +163,8 @@ fig.update_layout(
     title=f"Peak Forecast vs. Actual — {tenant_labels.get(selected_tenant, selected_tenant)} ({selected_fc}, H={horizon})",
     xaxis_title="Time (hours)",
     yaxis_title="Memory (MB)",
-    height=460,
 )
+style_plotly(fig, height=460)
 st.plotly_chart(fig, width="stretch")
 
 st.subheader("All Forecasters Comparison (`results/forecast_metrics.csv`)")

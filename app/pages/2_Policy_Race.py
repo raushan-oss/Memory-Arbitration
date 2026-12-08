@@ -21,7 +21,7 @@ import streamlit as st
 
 from memsim.node import SimResult
 from memsim.policies import POLICY_REGISTRY
-from theme import STATE_COLORS, TIER_COLORS, policy_color, policy_color_map
+from theme import STATE_COLORS, TIER_COLORS, policy_color, policy_color_map, render_page_header, style_plotly
 from ui_helpers import (
     available_forecasters,
     load_cached_workload,
@@ -32,9 +32,10 @@ from ui_helpers import (
 st.set_page_config(page_title="Policy Race", page_icon="🏁", layout="wide")
 params = render_sidebar()
 
-st.title("Policy Race: Side-by-Side Comparison")
-st.caption(
-    "Every selected policy runs on the exact same generated workload, node RAM, and seed."
+render_page_header(
+    "Policy Race: Side-by-Side Comparison",
+    "Every selected policy executes on the identical generated workload, node RAM capacity, and random seed.",
+    badge="Benchmark Race",
 )
 
 cfg, demand_df = load_cached_workload(
@@ -117,11 +118,11 @@ max_best_cols = ["mean_utilization", "jains_fairness_index"]
 styled = (
     table_df.style.highlight_min(
         subset=min_best_cols,
-        props="background-color: #1b5e20; color: #ffffff; font-weight: 700;",
+        props="background-color: #0F766E; color: #ffffff; font-weight: 700;",
     )
     .highlight_max(
         subset=max_best_cols,
-        props="background-color: #1b5e20; color: #ffffff; font-weight: 700;",
+        props="background-color: #0F766E; color: #ffffff; font-weight: 700;",
     )
     .format(
         {
@@ -193,6 +194,7 @@ with c1:
         title="SLA-Violation Minutes by Tier",
         color_discrete_map=TIER_COLORS,
     )
+    style_plotly(fig_sla)
     st.plotly_chart(fig_sla, width="stretch")
 
 with c2:
@@ -210,6 +212,7 @@ with c2:
         barmode="group",
         title="Kill Events vs. Throttled Minutes",
     )
+    style_plotly(fig_kt)
     st.plotly_chart(fig_kt, width="stretch")
 
 c3, c4 = st.columns(2)
@@ -229,6 +232,7 @@ with c3:
         range_y=[0.0, 1.05],
         title="Utilization vs. Jain's Fairness Index",
     )
+    style_plotly(fig_uf)
     st.plotly_chart(fig_uf, width="stretch")
 
 with c4:
@@ -240,7 +244,7 @@ with c4:
         color_discrete_map=policy_color_map(list(table_df["policy"])),
         title="Over-Allocation Waste (MB-minutes)",
     )
-    fig_waste.update_layout(showlegend=False)
+    style_plotly(fig_waste, show_legend=False)
     st.plotly_chart(fig_waste, width="stretch")
 
 # 3. Side-by-side small timelines of node usage vs capacity with kill markers
@@ -303,9 +307,9 @@ for idx, label in enumerate(labels_list):
 tl_fig.update_xaxes(title_text="Time (hours)", row=nrows)
 tl_fig.update_yaxes(title_text="MB", col=1)
 tl_fig.update_layout(
-    height=max(320, 260 * nrows),
     margin=dict(l=30, r=20, t=45, b=40),
 )
+style_plotly(tl_fig, height=max(320, 260 * nrows))
 st.plotly_chart(tl_fig, width="stretch")
 
 # 4. Zoom into a tenant: demand + each policy's limit over time
@@ -326,7 +330,7 @@ zoom_fig.add_trace(
         x=hours_full,
         y=demand_df[zoom_tid],
         name="Demand (MB)",
-        line=dict(color="#111111", width=2.2),
+        line=dict(color="#0F172A", width=2.2),
     )
 )
 for label, res in results_by_label.items():
@@ -343,6 +347,6 @@ zoom_fig.update_layout(
     title=f"Tenant {tenant_labels[zoom_tid]} — Demand vs. Assigned Limits Across Policies",
     xaxis_title="Time (hours)",
     yaxis_title="Memory (MB)",
-    height=440,
 )
+style_plotly(zoom_fig, height=440)
 st.plotly_chart(zoom_fig, width="stretch")

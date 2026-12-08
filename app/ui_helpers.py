@@ -9,6 +9,7 @@ import sys
 from typing import Any
 
 import pandas as pd
+from pandas.util import hash_pandas_object
 import streamlit as st
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,6 +18,7 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from memsim.config import SimConfig, TierName  # noqa: E402
+from theme import inject_app_css  # noqa: E402
 from memsim.forecasting import (  # noqa: E402
     FORECASTER_REGISTRY,
     LGBMQuantileForecaster,
@@ -124,7 +126,36 @@ def load_cached_workload(
     return cfg, demand_df
 
 
-@st.cache_data
+def _hash_dataframe(df: pd.DataFrame) -> bytes:
+    """Stable byte digest for DataFrames across pandas 2.x and 3.x."""
+    cols = "|".join(map(str, df.columns)).encode("utf-8")
+    return cols + b":" + hash_pandas_object(df, index=True).to_numpy().tobytes()
+
+
+def _hash_series(series: pd.Series) -> bytes:
+    """Stable byte digest for Series across pandas 2.x and 3.x."""
+    name = str(series.name).encode("utf-8")
+    return name + b":" + hash_pandas_object(series, index=True).to_numpy().tobytes()
+
+
+def _hash_sim_result(res: SimResult) -> bytes:
+    """Stable byte digest for SimResult instances cached for CSV export."""
+    return (
+        res.policy_name.encode("utf-8")
+        + _hash_dataframe(res.demand)
+        + _hash_dataframe(res.usage)
+        + _hash_dataframe(res.killed)
+    )
+
+
+CACHE_HASH_FUNCS: dict[Any, Any] = {
+    pd.DataFrame: _hash_dataframe,
+    pd.Series: _hash_series,
+    SimResult: _hash_sim_result,
+}
+
+
+@st.cache_data(hash_funcs=CACHE_HASH_FUNCS)
 def run_cached_simulation(
     cfg: SimConfig,
     demand_df: pd.DataFrame,
@@ -141,7 +172,7 @@ def run_cached_simulation(
     return result, metrics
 
 
-@st.cache_data
+@st.cache_data(hash_funcs=CACHE_HASH_FUNCS)
 def run_cached_simulation_with_forecasts(
     cfg: SimConfig,
     demand_df: pd.DataFrame,
@@ -234,7 +265,7 @@ def load_cached_alibaba_test_containers(
     )
 
 
-@st.cache_data
+@st.cache_data(hash_funcs=CACHE_HASH_FUNCS)
 def evaluate_cached_forecaster(
     series: pd.Series,
     forecaster_name: str,
@@ -258,7 +289,7 @@ def evaluate_cached_forecaster(
     return actual_peak, pred, metrics
 
 
-@st.cache_data
+@st.cache_data(hash_funcs=CACHE_HASH_FUNCS)
 def sim_result_to_csv_bytes(res: SimResult) -> bytes:
     """Serialize a :class:`SimResult` into a tidy per-step, per-tenant CSV."""
     tier_map = {t.id: t.tier for t in res.tenants}
@@ -376,7 +407,9 @@ def _on_sb_forecaster_change() -> None:
 
 def render_sidebar() -> SidebarParams:
     """Render shared simulation controls in the Streamlit sidebar."""
-    st.sidebar.header("Simulation Controls")
+    inject_app_css()
+    st.sidebar.markdown("### 🧠 MemSim Controls")
+    st.sidebar.caption("Shared workload, node, and policy configuration across all pages.")
     store = _sidebar_store()
     page_id = _current_page_id()
     page_changed = st.session_state.get("_active_sidebar_page") != page_id

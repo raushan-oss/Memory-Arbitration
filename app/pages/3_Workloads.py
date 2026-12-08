@@ -16,6 +16,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from memsim.workloads import SCENARIO_NAMES
+from theme import render_page_header, style_plotly
 from ui_helpers import (
     load_cached_alibaba_test_containers,
     load_cached_synthetic_with_events,
@@ -25,7 +26,11 @@ from ui_helpers import (
 st.set_page_config(page_title="Workloads", page_icon="📈", layout="wide")
 params = render_sidebar()
 
-st.title("Workload Patterns Explorer")
+render_page_header(
+    "Workload Patterns Explorer",
+    "Inspect synthetic failure modes (cron bursts, flash crowds, memory leaks) and held-out Alibaba Cluster Trace containers.",
+    badge="Workloads & Traces",
+)
 
 tab_synth, tab_ali = st.tabs(["Synthetic Scenarios", "Alibaba Cluster Trace (Test Split)"])
 
@@ -153,8 +158,8 @@ with tab_synth:
             title=f"Synthetic Scenario: {scen} (seed={params.seed})",
             xaxis_title="Time (hours)",
             yaxis_title="Memory Demand (MB)",
-            height=460,
         )
+        style_plotly(fig, height=460)
         st.plotly_chart(fig, width="stretch")
 
         ev_summary = pd.DataFrame(
@@ -212,6 +217,6 @@ with tab_ali:
                 title="Alibaba Held-Out Test Containers",
                 xaxis_title="Time (hours)",
                 yaxis_title="Scaled Memory (MB)",
-                height=440,
             )
+            style_plotly(fig_a, height=440)
             st.plotly_chart(fig_a, width="stretch")

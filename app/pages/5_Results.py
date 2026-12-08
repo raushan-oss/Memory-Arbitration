@@ -17,7 +17,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from memsim.policies import POLICY_REGISTRY
-from theme import policy_color
+from theme import policy_color, render_page_header, style_plotly
 from ui_helpers import (
     RESULTS_DIR,
     available_forecasters,
@@ -30,10 +30,10 @@ from ui_helpers import (
 st.set_page_config(page_title="Results", page_icon="📁", layout="wide")
 params = render_sidebar()
 
-st.title("Simulation Results")
-st.caption(
-    "Explore clean Kills & SLA summary tables for every precomputed benchmark simulation "
-    "(`results/summary.csv`) or for your live left-sidebar configuration."
+render_page_header(
+    "Simulation Results",
+    "Explore Kills & SLA summary tables for precomputed multi-seed benchmarks (<code>results/summary.csv</code>) or your active sidebar run.",
+    badge="Benchmark Results & 95% CIs",
 )
 
 _POLICY_LABELS: dict[str, tuple[int, str]] = {
@@ -78,7 +78,7 @@ def _render_policy_summary_table(
     num_cols = ["Kills", "Gold SLA", "Silver SLA", "Bronze SLA"]
     styled = display.style.highlight_min(
         subset=num_cols,
-        props="background-color: #1b5e20; color: #ffffff; font-weight: 700;",
+        props="background-color: #0F766E; color: #ffffff; font-weight: 700;",
     ).format({c: "{:,d}" for c in num_cols})
 
     if caption:
@@ -216,8 +216,8 @@ with tab_pre:
             title=f"{metric_title} (mean ± 95% CI) — {selected_scen} @ {int(round(selected_oversub * 100))}%",
             xaxis_title="Policy",
             yaxis_title=metric_title,
-            height=400,
         )
+        style_plotly(fig_bar, height=400)
         st.plotly_chart(fig_bar, width="stretch")
 
     # 2. Line chart: metric vs oversubscription level, one line per policy
@@ -243,8 +243,8 @@ with tab_pre:
         fig_line.update_yaxes(title_text=metric_title)
         fig_line.update_layout(
             title=f"{metric_title} vs. Oversubscription — {selected_scen}",
-            height=400,
         )
+        style_plotly(fig_line, height=400)
         st.plotly_chart(fig_line, width="stretch")
 
     # 3. Tenants per node at the fixed violation level
@@ -273,8 +273,8 @@ with tab_pre:
             xaxis_title="Policy",
             yaxis_title="Max Tenants",
             yaxis=dict(range=[0, max(1.0, float(packing_df["max_tenants_per_node"].max()) * 1.18)]),
-            height=380,
         )
+        style_plotly(fig_pack, height=380)
         st.plotly_chart(fig_pack, width="stretch")
 
     # Per-seed raw runs table from experiments.csv

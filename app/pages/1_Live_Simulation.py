@@ -20,8 +20,9 @@ import streamlit as st
 from memsim.metrics import compute_metrics_prefix, extract_event_log
 from memsim.node import SimResult
 from memsim.policies import POLICY_REGISTRY
-from theme import STATE_COLORS, TIER_COLORS
+from theme import STATE_COLORS, TIER_COLORS, render_page_header, style_plotly
 from ui_helpers import (
+    CACHE_HASH_FUNCS,
     available_forecasters,
     load_cached_workload,
     render_sidebar,
@@ -32,9 +33,10 @@ from ui_helpers import (
 st.set_page_config(page_title="Live Simulation", page_icon="⚡", layout="wide")
 params = render_sidebar()
 
-st.title("Live Simulation Replay")
-st.caption(
-    "Runs the simulation first via `src/memsim`, then replays the recorded `SimResult` step-by-step."
+render_page_header(
+    "Live Simulation Replay",
+    "Runs the selected arbitration policy via <code>src/memsim</code>, then replays the recorded <code>SimResult</code> step-by-step.",
+    badge="Interactive Replay",
 )
 
 # Page-level policy & playback controls (synced bidirectionally with sidebar)
@@ -203,7 +205,7 @@ with dl_col:
     )
 
 
-@st.cache_data
+@st.cache_data(hash_funcs=CACHE_HASH_FUNCS)
 def _prepare_replay_assets(res: SimResult) -> tuple[go.Figure, list[tuple[int, str]], list[int]]:
     """Prebuild downsampled stacked-area base figure and event index."""
     n = len(res.usage)
@@ -235,10 +237,9 @@ def _prepare_replay_assets(res: SimResult) -> tuple[go.Figure, list[tuple[int, s
         title="Stacked Tenant Memory Usage Over Time",
         xaxis_title="Step (minutes)",
         yaxis_title="Memory (MB)",
-        height=360,
         margin=dict(l=30, r=20, t=45, b=35),
-        showlegend=False,
     )
+    style_plotly(fig, height=360, show_legend=False)
 
     events = extract_event_log(res)
     event_steps = [s for s, _ in events]
@@ -307,7 +308,8 @@ def _render_frame(step: int) -> None:
             },
         )
     )
-    gauge_fig.update_layout(height=360, margin=dict(l=20, r=20, t=55, b=20))
+    gauge_fig.update_layout(margin=dict(l=20, r=20, t=55, b=20))
+    style_plotly(gauge_fig, height=360)
     gauge_ph.plotly_chart(gauge_fig, width="stretch", key=f"live_gauge_{step}")
 
     # 2. Stacked area chart with moving vertical "now" line
@@ -315,7 +317,7 @@ def _render_frame(step: int) -> None:
     stacked_fig.add_vline(
         x=step,
         line_width=2,
-        line_color="#111111",
+        line_color="#0F172A",
         annotation_text=f"now ({step})",
         annotation_position="top right",
     )
@@ -368,11 +370,11 @@ def _render_frame(step: int) -> None:
     bar_fig.update_layout(
         title="Per-Tenant Demand vs. Soft Limit (Current Step)",
         xaxis_title="Memory (MB)",
-        height=max(420, 24 * len(tenant_ids)),
         yaxis=dict(autorange="reversed"),
-        margin=dict(l=10, r=10, t=45, b=35),
+        margin=dict(l=10, r=10, t=55, b=35),
         legend=dict(orientation="h", yanchor="bottom", y=1.01, xanchor="left", x=0),
     )
+    style_plotly(bar_fig, height=max(420, 24 * len(tenant_ids)))
     tenants_ph.plotly_chart(bar_fig, width="stretch", key=f"live_tenants_{step}")
 
     # 5. Event log (newest first)
