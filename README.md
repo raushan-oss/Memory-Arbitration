@@ -170,6 +170,26 @@ The app runs short interactive simulations (6–48 hours, 5–30 tenants) using 
 
 ![Results Page](docs/screenshots/app_results.png)
 
+## Forecasters & Workload Scenarios Reference
+
+### Forecasters Compared
+
+| Forecaster | Type | Description |
+|---|---|---|
+| `last_value` | Statistical baseline | Persistence forecast equal to the most recent observed memory usage. |
+| `ewma` | Statistical baseline | Exponentially weighted moving average ($\alpha = 0.30$) smoothing short-term jitter. |
+| `seasonal_naive` | Statistical baseline | Peak usage from the same $H$-minute window one day earlier ($P = 1440$ steps). |
+| `lgbm_p90` | Trained ML model | Global LightGBM quantile regression ($\tau = 0.90$, $H = 5$) with causal rolling-mean normalization. |
+
+### Workload Scenarios
+
+- `steady` — Diurnal baseline with smooth daily cycles and noise.
+- `flash_crowd` — Sudden half-sine traffic bursts above steady baseline.
+- `leaking_tenant` — Monotonic linear sawtooth memory growth until restart.
+- `correlated_spikes` — Simultaneous synchronized spikes across multiple tenants.
+- `drift` — Gradual long-term upward working-set shift.
+- `alibaba` — Real held-out container traces from `cluster-trace-v2018`.
+
 ## Known Limitations
 
 - **Synthetic Workloads:** The five synthetic scenarios (`steady`, `flash_crowd`, `leaking_tenant`, `correlated_spikes`, `drift`) are stylized mathematical models (sinusoids, fixed-period cron bursts, half-sine flash crowds, sawtooth leaks, linear drift, and Gaussian noise) and do not capture all real application allocation behaviors.
